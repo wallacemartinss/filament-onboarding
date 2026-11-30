@@ -23,6 +23,16 @@ class OnboardingManager
     /** @var Collection<int, OnboardingFlow>|null */
     protected ?Collection $memoizedFlows = null;
 
+    /**
+     * One SubjectOnboarding per subject and scope, for the length of a request.
+     * Its progress and its condition checks are memoised on the object, so a
+     * fresh one per call would read both progress tables, and run every
+     * condition step's check, once for each surface that asks.
+     *
+     * @var array<string, SubjectOnboarding>
+     */
+    protected array $memoizedSubjects = [];
+
     public function __construct(protected ConditionRegistry $conditions)
     {
     }
@@ -56,7 +66,7 @@ class OnboardingManager
             throw new \RuntimeException('Onboarding needs a subject: pass one to Onboarding::for(), or teach it how to find one with Onboarding::resolveSubjectUsing().');
         }
 
-        return new SubjectOnboarding($this, $subject, $scope ?? $this->resolveScope());
+        return $this->memoizedSubject($subject, $scope ?? $this->resolveScope());
     }
 
     /**
@@ -77,7 +87,30 @@ class OnboardingManager
             return null;
         }
 
-        return new SubjectOnboarding($this, $subject, $scope);
+        return $this->memoizedSubject($subject, $scope);
+    }
+
+    /**
+     * The same object for the same subject in the same scope, so that the
+     * launcher, the menu, the widget and the explicit API all read — and write —
+     * one copy of the progress.
+     */
+    protected function memoizedSubject(Model $subject, ?Model $scope): SubjectOnboarding
+    {
+        $key = $this->memoKey($subject) . '|' . ($scope instanceof Model ? $this->memoKey($scope) : '-');
+
+        return $this->memoizedSubjects[$key] ??= new SubjectOnboarding($this, $subject, $scope);
+    }
+
+    /**
+     * A model not yet saved has no key to tell it apart: it gets an object of
+     * its own rather than sharing one with every other unsaved model.
+     */
+    protected function memoKey(Model $model): string
+    {
+        $id = $model->getKey();
+
+        return $model->getMorphClass() . ':' . (is_scalar($id) ? (string) $id : '#' . spl_object_id($model));
     }
 
     /**
@@ -228,6 +261,10 @@ class OnboardingManager
     public function forgetMemoized(): void
     {
         $this->memoizedFlows = null;
+
+        // Progress read on the last request, or the last job, was somebody
+        // else's moment: the next one reads it again.
+        $this->memoizedSubjects = [];
 
         // The registry read the panel's conditions into memory when the first
         // question of this request was asked. That copy is now yesterday's.
