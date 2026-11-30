@@ -103,6 +103,11 @@ class FilamentOnboardingServiceProvider extends PackageServiceProvider
             // A queue worker is long-lived too, and a job that completes a step
             // for somebody is exactly the kind of thing that runs in one.
             \Illuminate\Queue\Events\JobProcessing::class,
+
+            // The end of any HTTP request. Under FPM the process ends anyway;
+            // it matters where one application serves several requests in a
+            // row, as a feature test does, so that the next one reads fresh.
+            \Illuminate\Foundation\Http\Events\RequestHandled::class,
         ];
 
         foreach ($boundaries as $event) {

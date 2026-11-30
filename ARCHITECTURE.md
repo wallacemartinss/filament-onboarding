@@ -124,7 +124,9 @@ View asks for flows
 
 Two progress queries per request, regardless of how many journeys or steps. Definitions are cached.
 
-**`syncConditions()`** runs once per panel per `SubjectOnboarding` instance. For every *pending* step whose mode is `Condition`, it calls the registered check; if it passes, it **persists** the completion (`meta.completed_by = 'condition'`). Consequences worth knowing:
+That holds because **the manager hands out one `SubjectOnboarding` per subject and scope for the length of a request** (`memoizedSubject()`): the launcher, the progress page's menu check (which Filament asks more than once), the checklist widget and `Onboarding::for()` all get the same object, so they share its progress and its condition checks. Before 2.7.3 each `current()` built a new one, and a real dashboard read both progress tables ten times. The memo is dropped with the definitions' at every boundary a long-lived process has (Octane's `RequestReceived`, `JobProcessing`, and `RequestHandled` for an application that serves several requests in a row, as a feature test does).
+
+**`syncConditions()`** runs once per panel per `SubjectOnboarding` instance — so once per request. For every *pending* step whose mode is `Condition`, it calls the registered check; if it passes, it **persists** the completion (`meta.completed_by = 'condition'`). Consequences worth knowing:
 
 - The first render for a given subject may write rows. That is intended.
 - Passing conditions are never re-evaluated (the step is completed, so it is skipped next time).

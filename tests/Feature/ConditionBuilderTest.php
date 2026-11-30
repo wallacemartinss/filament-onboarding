@@ -67,6 +67,8 @@ class ConditionBuilderTest extends TestCase
 
         Note::create(['subject_id' => $this->subject->id, 'title' => 'First']);
 
+        $this->nextRequest();
+
         // And it answers yes the moment it is true — retroactively, which is the
         // whole point: nobody is asked to confirm work they already did.
         $this->assertTrue($this->state('add-a-note')->isCompleted());
@@ -107,6 +109,8 @@ class ConditionBuilderTest extends TestCase
 
         Note::create(['subject_id' => $this->subject->id]);
 
+        $this->nextRequest();
+
         $this->assertTrue($this->state('be-established')->isCompleted());
     }
 
@@ -129,6 +133,8 @@ class ConditionBuilderTest extends TestCase
 
         Note::create(['subject_id' => $this->subject->id, 'is_published' => true]);
 
+        $this->nextRequest();
+
         $this->assertTrue($this->state('publish-a-note')->isCompleted());
     }
 
@@ -146,6 +152,8 @@ class ConditionBuilderTest extends TestCase
         $this->assertFalse($this->state('verify-yourself')->isCompleted());
 
         $this->subject->forceFill(['verified_at' => now()])->save();
+
+        $this->nextRequest();
 
         $this->assertTrue($this->state('verify-yourself')->isCompleted());
     }
@@ -342,6 +350,15 @@ class ConditionBuilderTest extends TestCase
             'condition_key'   => $conditionKey,
             'is_required'     => false,
         ]);
+    }
+
+    /**
+     * A condition is checked once per request, however many surfaces ask: what
+     * changes after that answer is seen on the next one.
+     */
+    private function nextRequest(): void
+    {
+        Onboarding::forgetMemoized();
     }
 
     private function state(string $key): \Wallacemartinss\FilamentOnboarding\States\StepState
