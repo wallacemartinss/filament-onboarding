@@ -6,6 +6,24 @@ Versions follow Filament: **2.x targets Filament v5**, and **1.x is the Filament
 Everything below 1.0.0 is the 2.x history the backport was cut from — the two lines are
 feature-identical, and differ only in their Composer constraints and their Livewire internals.
 
+## 1.2.2
+
+**A dashboard read the progress ten times.** The 1.x backport of 2.7.3's fix, unchanged on
+Filament v4.
+
+### Fixed
+
+- **Every surface started from nothing.** The launcher, the progress page deciding whether it
+  has a seat in the menu (which Filament asks more than once), the checklist widget and the
+  visit the launcher records each called `Onboarding::current()`, and each got a new
+  `SubjectOnboarding`, whose progress and condition checks are memoised on the object. The
+  manager now hands out one per subject and scope for the length of a request, so the page
+  reads each progress table once, and `Onboarding::for()` shares that same copy.
+- **The memo ends with the request.** It is dropped with the definitions' at every boundary a
+  long-lived process has, and now also at `RequestHandled`, so an application serving several
+  requests in a row, as a feature test does, reads fresh progress on each one. A condition is
+  checked once per request: data that turns it true is seen on the next one.
+
 ## 1.2.1
 
 **A tour inside a modal did not scroll.** The 1.x backport of 2.7.2's fix, unchanged on
