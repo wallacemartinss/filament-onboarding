@@ -5,6 +5,25 @@ All notable changes to `filament-onboarding` are documented here.
 Versions follow Filament: **2.x targets Filament v5**, and 1.x is reserved for a Filament v4
 backport. That is why the first release is 2.0.0 — there is no 1.0.0 to upgrade from.
 
+## 2.7.3
+
+**A dashboard read the progress ten times.** Tracing a real panel, one page load ran
+`select * from onboarding_step_progress` ten times, the flow progress ten more, and every
+condition step's check as often again.
+
+### Fixed
+
+- **Every surface started from nothing.** The launcher, the progress page deciding whether it
+  has a seat in the menu (which Filament asks more than once), the checklist widget and the
+  visit the launcher records each called `Onboarding::current()`, and each got a new
+  `SubjectOnboarding`, whose progress and condition checks are memoised on the object. The
+  manager now hands out one per subject and scope for the length of a request, so the page
+  reads each progress table once, and `Onboarding::for()` shares that same copy.
+- **The memo ends with the request.** It is dropped with the definitions' at every boundary a
+  long-lived process has, and now also at `RequestHandled`, so an application serving several
+  requests in a row, as a feature test does, reads fresh progress on each one. A condition is
+  checked once per request: data that turns it true is seen on the next one.
+
 ## 2.7.2
 
 **A tour inside a modal did not scroll.** Walking a product's forms end to end, the stops
